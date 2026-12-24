@@ -1108,22 +1108,19 @@
 
     <header class="topbar" id="topbarActive" style="display:none;">
       <div class="topbar-left">
-        <button class="icon-circle" id="backHomeBtn" aria-label="Back">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-            <polyline points="12 19 5 12 12 5"></polyline>
+        <button class="icon-circle" id="activeOpenDrawerBtn" aria-label="Open chat history">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="5" y1="9" x2="19" y2="9"></line>
+            <line x1="5" y1="15" x2="19" y2="15"></line>
           </svg>
         </button>
       </div>
       <div class="chat-title-bar" id="activeChatTitle">ASTRO AI</div>
       <div class="topbar-right">
-        <button class="icon-circle" id="shareTopBtn" aria-label="Share">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="18" cy="5" r="3"></circle>
-            <circle cx="6" cy="12" r="3"></circle>
-            <circle cx="18" cy="19" r="3"></circle>
-            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+        <button class="icon-circle" id="newChatTopBtn" aria-label="New chat" title="New chat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14"></path>
+            <path d="M5 12h14"></path>
           </svg>
         </button>
         <button class="icon-circle" id="chatOverflowBtn" aria-label="More options">
@@ -2258,10 +2255,8 @@
       renderMessages();
     };
 
-    $("backHomeBtn").onclick = () => {
-      state.currentChatId = null;
-      renderMessages();
-    };
+    $("activeOpenDrawerBtn").onclick = openDrawer;
+    $("newChatTopBtn").onclick = () => $("drawerNewChatBtn").click();
 
     $("tempChatBtn").onclick = () => {
       state.isTemporary = !state.isTemporary;
@@ -2494,12 +2489,12 @@
       $("drawerChatMenu").classList.remove("open");
     });
 
-    $("shareTopBtn").onclick = () => {
+    function shareActiveChat() {
       const chat = getActiveChat();
       if (!chat) return;
       const dump = chat.messages.map((m) => m.role.toUpperCase() + ": " + m.text).join("\n\n");
       window.copyText(dump);
-    };
+    }
 
     document.querySelectorAll("#chatOverflowMenu .menu-item").forEach((btn) => {
       btn.onclick = () => {
@@ -2507,7 +2502,7 @@
         const chat = getActiveChat();
         $("chatOverflowMenu").classList.remove("open");
         if (!chat) return;
-        if (act === "share") $("shareTopBtn").click();
+        if (act === "share") shareActiveChat();
         if (act === "pin") {
           chat.pinned = !chat.pinned;
           saveChats();
