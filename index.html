@@ -382,6 +382,10 @@
       color: var(--accent);
     }
 
+    .short-context-control { display:flex; align-items:center; gap:7px; padding:0 4px 8px; color:var(--text-muted); font-size:12px; }
+    .short-context-control input { accent-color:var(--accent); }
+    .fallback-indicator { display:inline-flex; margin-top:6px; padding:2px 7px; border-radius:999px; background:var(--accent-soft); color:var(--text-muted); font-size:10.5px; font-weight:600; }
+
     .composer-bar {
       display: flex;
       align-items: flex-end;
@@ -1242,6 +1246,7 @@
       <input type="file" id="photosInput" accept="image/*" style="display:none;" />
       <input type="file" id="filesInput" style="display:none;" />
 
+      <label class="short-context-control" for="shortContextToggle"><input type="checkbox" id="shortContextToggle" /> Short context (last 4 messages)</label>
       <div class="composer-bar">
         <button class="composer-btn" id="plusBtn" aria-label="Add attachment">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1818,7 +1823,8 @@
       voiceLang: "en-US",
       isSignUpMode: false,
       findQuery: "",
-      adminUnlocked: false
+      adminUnlocked: false,
+      shortContext: false
     };
 
     // Seed default guest account if empty
@@ -1952,6 +1958,7 @@
         const bubble = document.createElement("div");
         bubble.className = "msg-bubble";
         bubble.innerHTML = m.role === "assistant" ? renderMarkdown(m.text) : escapeHtml(m.text).replace(/\n/g, "<br>");
+        if (m.usedFallback) bubble.insertAdjacentHTML("beforeend", '<div class="fallback-indicator">Fallback model used</div>');
         row.appendChild(bubble);
 
         if (m.role === "assistant") {
@@ -2127,7 +2134,8 @@
           "For quick reference, I am ASTRO AI, created by " + state.creator + ", with a release date of " + state.releaseDate + "."
         );
       }
-      const contents = historyMessages.slice(-16).map((m) => ({
+      const priorMessages = state.shortContext ? historyMessages.slice(-3) : historyMessages.slice(-16);
+      const contents = priorMessages.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.text }]
       }));
@@ -2141,19 +2149,29 @@
         body.tools = [{ google_search: {} }];
       }
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData?.error?.message || "API request failed (" + res.status + ")");
+      const models = ["gemini-3.5-flash", "gemini-3.5-flash-lite"];
+      const requestModel = async (model) => {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          const error = new Error(errData?.error?.message || "API request failed (" + response.status + ")");
+          error.status = response.status;
+          throw error;
+        }
+        const data = await response.json();
+        return data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "No response received.";
+      };
+      try {
+        return { text: await requestModel(models[0]), usedFallback: false };
+      } catch (error) {
+        if (error.status !== 429) throw error;
+        return { text: await requestModel(models[1]), usedFallback: true };
       }
-      const data = await res.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "No response received.";
-      return reply;
     }
 
     async function sendMessage(textOverride) {
@@ -2201,8 +2219,9 @@
         if (state.imagePrompt) modeHints.push("Act in Image Prompt Builder mode: craft a vivid, detailed, camera-ready prompt describing subject, style, lighting, composition, and mood.");
         if (state.mathSolver) modeHints.push("Act in Math & Logic Solver mode: list given values, show every algebraic/arithmetic step cleanly, double-check the final calculation, and state the final answer clearly.");
         const effectivePrompt = modeHints.length ? modeHints.join(" ") + "\n\n" + text : text;
-        const reply = await callGemini(effectivePrompt, historyBefore);
-        loadingMsg.text = reply;
+        const result = await callGemini(effectivePrompt, historyBefore);
+        loadingMsg.text = result.text;
+        loadingMsg.usedFallback = result.usedFallback;
       } catch (err) {
         loadingMsg.text = "Error: " + err.message;
       }
