@@ -2129,12 +2129,13 @@
 
     async function callGemini(promptText, historyMessages) {
       if (!state.apiKey) {
-        return (
-          "No Gemini API key is saved yet. Open Menu -> Customize, paste your free Gemini API key from aistudio.google.com, and tap Save changes. " +
-          "For quick reference, I am ASTRO AI, created by " + state.creator + ", with a release date of " + state.releaseDate + "."
-        );
+        return {
+          text: "No Gemini API key is saved yet. Open Menu -> Customize, paste your free Gemini API key from aistudio.google.com, and tap Save changes. " +
+            "For quick reference, I am ASTRO AI, created by " + state.creator + ", with a release date of " + state.releaseDate + ".",
+          usedFallback: false
+        };
       }
-      const priorMessages = state.shortContext ? historyMessages.slice(-3) : historyMessages.slice(-16);
+      const priorMessages = $("shortContextToggle").checked ? historyMessages.slice(-3) : historyMessages.slice(-16);
       const contents = priorMessages.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.text }]
