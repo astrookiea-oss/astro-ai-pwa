@@ -1,4 +1,4 @@
-const CACHE_NAME = "astro-ai-pwa-v16";
+const CACHE_NAME = "astro-ai-pwa-v17";
 const ASSETS = [
   "./",
   "./index.html",
