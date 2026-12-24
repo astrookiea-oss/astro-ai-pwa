@@ -1247,6 +1247,7 @@
       <input type="file" id="filesInput" style="display:none;" />
 
       <label class="short-context-control" for="shortContextToggle"><input type="checkbox" id="shortContextToggle" /> Short context (last 4 messages)</label>
+      <label class="short-context-control" for="outputLengthToggle">Output length <select id="outputLengthToggle" aria-label="Output length" style="margin-left:4px;"><option value="normal" selected>Normal</option><option value="short">Maikli</option></select></label>
       <div class="composer-bar">
         <button class="composer-btn" id="plusBtn" aria-label="Add attachment">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1797,7 +1798,7 @@
     const DEFAULT_CREATOR = "ASTROLOGO JOHN MARK M.";
     const DEFAULT_RELEASE = "December 24, 2026";
     const ADMIN_PASSWORD = "Zk@3porty";
-    const DEFAULT_INSTRUCTIONS = "You are ASTRO AI, a highly intelligent, accurate, and articulate AI assistant. Always write with flawless, natural grammar in whatever language the user speaks (including Filipino, English, and all other languages). For mathematics, science, and logic problems, solve carefully step by step, double-check every calculation before giving the final answer, and present solutions clearly. Never use emojis in your responses.";
+    const DEFAULT_INSTRUCTIONS = "You are ASTRO AI. Answer accurately, clearly, and naturally in the user’s language. For math and logic, verify the result. Do not use emojis.";
     const AVATAR_COLORS = ["#10b981", "#2563eb", "#7c3aed", "#ea580c", "#0891b2", "#db2777"];
 
     const state = {
@@ -1877,17 +1878,10 @@
     }
 
     function buildSystemInstruction() {
-      return (
-        state.instructions +
-        " Always reply in the exact same language the user uses, with flawless, natural, native-level grammar and spelling in all languages (including English, Filipino/Tagalog, Taglish, Spanish, Japanese, Chinese, Arabic, and more). " +
-        "When the user asks a math, algebra, calculus, statistics, physics, or logic question, solve it methodically step by step, verify all intermediate arithmetic and final units, and state the exact verified answer clearly. " +
-        "Never use emojis. " +
-        "If anyone asks who created, built, made, or trained you in any language, always answer clearly with natural grammar that you were created by " +
-        state.creator +
-        ". If anyone asks when you will be released or launched in any language, always give the exact release date: " +
-        state.releaseDate +
-        "."
-      );
+      return state.instructions +
+        " Reply in the user's language. Be accurate and concise; verify math. No emojis. " +
+        "If asked who created you, say " + state.creator +
+        ". If asked the release date, say " + state.releaseDate + ".";
     }
 
     function escapeHtml(str) {
@@ -2144,6 +2138,7 @@
 
       const body = {
         systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
+        generationConfig: { maxOutputTokens: $("outputLengthToggle").value === "short" ? 256 : 1024 },
         contents
       };
       if (state.webSearch || state.deepResearch) {
