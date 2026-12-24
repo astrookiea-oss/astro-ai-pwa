@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ASTRO AI</title>
   <style>
     :root {
@@ -80,7 +80,8 @@
       width: 100%;
       max-width: 100%;
       margin: 0 auto;
-      background: var(--bg);
+      background: #ffffff;
+      background-color: #ffffff;
       overflow: hidden;
     }
 
@@ -357,8 +358,9 @@
 
     /* COMPOSER */
     .composer-wrap {
-      padding: 8px 12px max(14px, env(safe-area-inset-bottom));
-      background: var(--bg);
+      padding: 8px 12px max(14px, env(safe-area-inset-bottom, 0px));
+      background: #ffffff;
+      background-color: #ffffff;
       position: relative;
       flex-shrink: 0;
     }
